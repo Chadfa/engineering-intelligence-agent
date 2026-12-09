@@ -138,6 +138,42 @@ dependencies = [
 
     print("PASS: pyproject.toml dependency extraction checks")
 
+def check_python_technology_extraction():
+    from app.agents.evidence_builder import extract_python_technologies
+
+    source = """
+import fastapi
+import django
+from flask import Flask
+import starlette
+import sqlalchemy
+from pydantic import BaseModel
+import pytest
+import numpy
+import pandas
+"""
+
+    technologies = extract_python_technologies(source)
+
+    expected = [
+        "FastAPI",
+        "Django",
+        "Flask",
+        "Starlette",
+        "SQLAlchemy",
+        "Pydantic",
+        "pytest",
+        "NumPy",
+        "pandas",
+    ]
+
+    _assert(
+        technologies == expected,
+        f"unexpected technology extraction: {technologies}",
+    )
+
+    print("PASS: Python technology extraction checks")
+
 def check_synthetic_evidence():
     github_data = {
         "tree_sha": "abc123tree",
@@ -315,6 +351,7 @@ if __name__ == "__main__":
     check_synthetic_evidence()
     check_dependency_extraction()
     check_pyproject_dependency_extraction()
+    check_python_technology_extraction()
 
     github_result = inspect_github_repository.invoke(
         {

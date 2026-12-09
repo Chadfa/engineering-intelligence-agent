@@ -5,6 +5,14 @@ import tomli
 
 PYTHON_TECHNOLOGY_ALIASES = {
     "fastapi": "FastAPI",
+    "django": "Django",
+    "flask": "Flask",
+    "starlette": "Starlette",
+    "sqlalchemy": "SQLAlchemy",
+    "pydantic": "Pydantic",
+    "pytest": "pytest",
+    "numpy": "NumPy",
+    "pandas": "pandas",
 }
 
 
