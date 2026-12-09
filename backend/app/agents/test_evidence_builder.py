@@ -5,6 +5,7 @@ from app.agents.evidence_builder import (
     build_evidence,
     extract_python_dependencies,
     extract_pyproject_dependencies,
+    extract_package_json_dependencies,
 )
 
 REQUIRED_FIELDS = (
@@ -138,6 +139,40 @@ dependencies = [
 
     print("PASS: pyproject.toml dependency extraction checks")
 
+def check_package_json_dependency_extraction():
+    content = """
+{
+    "dependencies": {
+        "react": "^19.0.0",
+        "next": "^15.0.0",
+        "express": "^5.0.0"
+    },
+    "devDependencies": {
+        "typescript": "^5.0.0"
+    }
+}
+"""
+
+    dependencies = extract_package_json_dependencies(content)
+
+    expected = {
+        "React",
+        "Next.js",
+        "Express",
+        "TypeScript",
+    }
+
+    actual = {
+        item["technology"] for item in dependencies
+    }
+
+    _assert(
+        actual == expected,
+        f"unexpected package.json dependencies: {actual}",
+    )
+
+    print("PASS: package.json dependency extraction checks")
+
 def check_python_technology_extraction():
     from app.agents.evidence_builder import extract_python_technologies
 
@@ -174,6 +209,32 @@ import pandas
 
     print("PASS: Python technology extraction checks")
 
+def check_javascript_technology_extraction():
+    from app.agents.evidence_builder import extract_javascript_technologies
+
+    source = """
+import React from "react";
+import "next";
+const express = require("express");
+import("typescript");
+"""
+
+    technologies = extract_javascript_technologies(source)
+
+    expected = [
+        "React",
+        "Next.js",
+        "Express",
+        "TypeScript",
+    ]
+
+    _assert(
+        technologies == expected,
+        f"unexpected JavaScript technology extraction: {technologies}",
+    )
+
+    print("PASS: JavaScript technology extraction checks")
+
 def check_synthetic_evidence():
     github_data = {
         "tree_sha": "abc123tree",
@@ -206,6 +267,23 @@ def check_synthetic_evidence():
         "important_files": {
             "README.md": "# Hello",
             "missing.txt": "",
+            "frontend/src/App.jsx": """
+        import React from "react";
+        import Next from "next";
+        const express = require("express");
+        """,
+        "package.json": """
+        {
+            "dependencies": {
+            "react": "^19.0.0",
+            "next": "^15.0.0",
+            "express": "^5.0.0"
+        },
+        "devDependencies": {
+            "typescript": "^5.0.0"
+        }
+    }
+    """,
         },
     }
 
@@ -300,7 +378,10 @@ def check_synthetic_evidence():
     )
     _assert(file_items[0]["commit_sha"] == "blobsha1", "file commit_sha")
 
-    _assert(len(retrieved_items) == 1, "expected one retrieved source item")
+    _assert(
+        len(retrieved_items) == 3,
+        f"expected three retrieved source items, got {len(retrieved_items)}",
+    )
     _assert(
         retrieved_items[0]["claim"].startswith(
             "Source code for 'README.md' was retrieved."
@@ -342,8 +423,36 @@ def check_synthetic_evidence():
         empty_tree_evidence == [],
         "empty file tree should not raise and should yield no evidence",
     )
+    javascript_items = [
+        item for item in evidence
+        if item["evidence_type"] == "technology"
+        and item["extraction_method"] == "javascript_imports"
+    ]
 
+    expected_technologies = {"React", "Next.js", "Express"}
+
+    actual_technologies = {
+        item["subject"] for item in javascript_items
+    }
+
+    _assert(
+        actual_technologies == expected_technologies,
+        f"unexpected JavaScript evidence: {actual_technologies}",
+    )
+
+    for item in javascript_items:
+        _assert(
+            item["payload"]["relation"] == "imports",
+            "JavaScript evidence relation should be imports",
+        )
+        _assert(
+            item["payload"]["source_path"] == "frontend/src/App.jsx",
+            "JavaScript evidence source path is incorrect",
+        )
+
+    print("PASS: JavaScript source evidence checks")
     print("PASS: synthetic evidence metadata checks")
+
 
 
 if __name__ == "__main__":
@@ -351,7 +460,9 @@ if __name__ == "__main__":
     check_synthetic_evidence()
     check_dependency_extraction()
     check_pyproject_dependency_extraction()
+    check_package_json_dependency_extraction()
     check_python_technology_extraction()
+    check_javascript_technology_extraction()
 
     github_result = inspect_github_repository.invoke(
         {

@@ -1,5 +1,6 @@
 from typing import Any
 import ast
+import json
 import re
 import tomli
 
@@ -15,6 +16,12 @@ PYTHON_TECHNOLOGY_ALIASES = {
     "pandas": "pandas",
 }
 
+JAVASCRIPT_TECHNOLOGY_ALIASES = {
+    "react": "React",
+    "next": "Next.js",
+    "express": "Express",
+    "typescript": "TypeScript",
+}
 
 def extract_python_technologies(source: str) -> list[str]:
     """Extract explicitly imported technologies from Python source."""
@@ -43,6 +50,35 @@ def extract_python_technologies(source: str) -> list[str]:
 
                 if technology and technology not in technologies:
                     technologies.append(technology)
+
+    return technologies
+
+def extract_javascript_technologies(source: str) -> list[str]:
+    """Extract recognized JavaScript/TypeScript imports."""
+
+    pattern = re.compile(
+        r"""(?:\bfrom\s*|\bimport\s*|\brequire\s*\(\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]"""
+    )
+
+    technologies = []
+
+    for match in pattern.finditer(source):
+        module = match.group(1)
+
+        if module.startswith("."):
+            continue
+
+        parts = module.split("/")
+        package = (
+            "/".join(parts[:2])
+            if module.startswith("@") and len(parts) > 1
+            else parts[0]
+        )
+
+        technology = JAVASCRIPT_TECHNOLOGY_ALIASES.get(package)
+
+        if technology and technology not in technologies:
+            technologies.append(technology)
 
     return technologies
 
@@ -132,6 +168,43 @@ def extract_pyproject_dependencies(content: str) -> list[dict[str, str]]:
                 "version_specifier": requirement[len(package_name):].strip(),
             }
         )
+
+    return dependencies
+
+def extract_package_json_dependencies(content: str) -> list[dict[str, str]]:
+    """Extract recognized dependencies from package.json."""
+
+    try:
+        data = json.loads(content)
+    except (json.JSONDecodeError, TypeError):
+        return []
+
+    if not isinstance(data, dict):
+        return []
+
+    dependencies = []
+
+    for section in ("dependencies", "devDependencies"):
+        declared = data.get(section, {})
+
+        if not isinstance(declared, dict):
+            continue
+
+        for package_name, version in declared.items():
+            normalized_name = package_name.lower()
+
+            technology = JAVASCRIPT_TECHNOLOGY_ALIASES.get(normalized_name)
+
+            if not technology:
+                continue
+
+            dependencies.append(
+                {
+                    "technology": technology,
+                    "package_name": package_name,
+                    "version_specifier": str(version),
+                }
+            )
 
     return dependencies
 
@@ -386,6 +459,54 @@ def build_evidence(github_data: dict[str, Any]) -> list[dict[str, Any]]:
                         commit_sha=blob_sha,
                         strength_class="observed",
                         extraction_method="python_ast_imports",
+                    )
+            if path.endswith((".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")):
+                technologies = extract_javascript_technologies(content)
+
+                for technology in technologies:
+                    add_evidence(
+                        "technology",
+                        (
+                            f"Source file '{path}' explicitly imports "
+                            f"technology '{technology}'."
+                        ),
+                        path,
+                        evidence_type="technology",
+                        subject=technology,
+                        payload={
+                            "technology": technology,
+                            "source_path": path,
+                            "relation": "imports",
+                        },
+                        location={"path": path},
+                        commit_sha=blob_sha,
+                        strength_class="observed",
+                        extraction_method="javascript_imports",
+                    )
+            if path.endswith("package.json"):
+                dependencies = extract_package_json_dependencies(content)
+
+                for dependency in dependencies:
+                    technology = dependency["technology"]
+
+                    add_evidence(
+                        "technology",
+                        (
+                            f"Dependency file '{path}' declares "
+                            f"technology '{technology}'."
+                        ),
+                        path,
+                        evidence_type="technology",
+                        subject=technology,
+                        payload={
+                            **dependency,
+                            "source_path": path,
+                            "relation": "declares_dependency",
+                        },
+                        location={"path": path},
+                        commit_sha=blob_sha,
+                        strength_class="observed",
+                        extraction_method="package_json",
                     )
             if path.endswith("requirements.txt"):
                 dependencies = extract_python_dependencies(content)
