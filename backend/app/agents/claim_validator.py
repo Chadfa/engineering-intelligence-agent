@@ -236,6 +236,10 @@ def _structured_technology_match(
     technology_aliases = {
         "fastapi": "FastAPI",
         "django": "Django",
+        "react": "React",
+        "next": "Next.js",
+        "express": "Express",
+        "typescript": "TypeScript",
     }
 
     claimed_technologies = []
@@ -273,7 +277,11 @@ def _structured_technology_match(
             if (
                 relation != "declares_dependency"
                 or evidence.get("extraction_method")
-                not in {"requirements_txt", "pyproject_toml"}
+                not in {
+                    "requirements_txt",
+                    "pyproject_toml",
+                    "package_json",
+                }
             ):
                 continue
 

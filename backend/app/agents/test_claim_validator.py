@@ -234,6 +234,45 @@ if __name__ == "__main__":
         "strength_class": "observed",
         "extraction_method": "pyproject_toml",
     }
+
+    react_evidence = {
+        "id": "E010",
+        "category": "technology",
+        "claim": "Source file 'frontend/App.jsx' explicitly imports technology 'React'.",
+        "source": "frontend/App.jsx",
+        "evidence_type": "technology",
+        "subject": "React",
+        "payload": {
+            "technology": "React",
+            "source_path": "frontend/App.jsx",
+            "relation": "imports",
+        },
+        "location": {"path": "frontend/App.jsx"},
+        "commit_sha": "blobsha7",
+        "strength_class": "observed",
+        "extraction_method": "javascript_imports",
+    }
+
+    react_dependency_evidence = {
+        "id": "E011",
+        "category": "technology",
+        "claim": "Dependency file 'package.json' declares technology 'React'.",
+        "source": "package.json",
+        "evidence_type": "technology",
+        "subject": "React",
+        "payload": {
+            "technology": "React",
+            "package_name": "react",
+            "version_specifier": "^19.0.0",
+            "source_path": "package.json",
+            "relation": "declares_dependency",
+        },
+        "location": {"path": "package.json"},
+        "commit_sha": "blobsha8",
+        "strength_class": "observed",
+        "extraction_method": "package_json",
+    }
+
     step8b_evidence = evidence + [
         settings_evidence,
         backend_evidence,
@@ -242,6 +281,8 @@ if __name__ == "__main__":
         django_evidence,
         fastapi_dependency_evidence,
         fastapi_pyproject_evidence,
+        react_evidence,
+        react_dependency_evidence,
     ]
 
     step8b_cases = [
@@ -509,6 +550,53 @@ if __name__ == "__main__":
             "expected_validation": "insufficient_evidence",
             "expected_reason": "usage_not_established",
         },
+
+        {
+            "name": "JavaScript React import evidence",
+            "claims": [{
+                "claim": "The repository imports React.",
+                "evidence_ids": ["E010"],
+            }],
+            "expected_validation": "supported",
+            "expected_reason": None,
+        },
+        {
+            "name": "React package.json dependency declaration",
+            "claims": [{
+                "claim": "The repository declares React as a dependency.",
+                "evidence_ids": ["E011"],
+            }],
+            "expected_validation": "supported",
+            "expected_reason": None,
+        },
+        {
+            "name": "package.json dependency cannot support React import",
+            "claims": [{
+                "claim": "The repository imports React.",
+                "evidence_ids": ["E011"],
+            }],
+            "expected_validation": "insufficient_evidence",
+            "expected_reason": "structured_technology_mismatch",
+        },
+        {
+            "name": "React dependency cannot establish usage",
+            "claims": [{
+                "claim": "The repository uses React.",
+                "evidence_ids": ["E011"],
+            }],
+            "expected_validation": "insufficient_evidence",
+            "expected_reason": "usage_not_established",
+        },
+        {
+            "name": "React import cannot establish usage",
+            "claims": [{
+                "claim": "The repository uses React.",
+                "evidence_ids": ["E010"],
+            }],
+            "expected_validation": "insufficient_evidence",
+            "expected_reason": "usage_not_established",
+        },
+
     ]
 
     print("\n=== STEP 8B CLAIM GATE ===\n")

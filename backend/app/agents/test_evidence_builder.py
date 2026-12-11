@@ -449,6 +449,39 @@ def check_synthetic_evidence():
             item["payload"]["source_path"] == "frontend/src/App.jsx",
             "JavaScript evidence source path is incorrect",
         )
+        package_items = [
+            item for item in evidence
+            if item["evidence_type"] == "technology"
+            and item["extraction_method"] == "package_json"
+        ]
+
+        expected_packages = {
+            "React",
+            "Next.js",
+            "Express",
+            "TypeScript",
+        }
+
+        actual_packages = {
+            item["subject"] for item in package_items
+        }
+
+        _assert(
+            actual_packages == expected_packages,
+            f"unexpected package.json evidence: {actual_packages}",
+        )
+
+        for item in package_items:
+            _assert(
+                item["payload"]["relation"] == "declares_dependency",
+                "package.json evidence relation should be declares_dependency",
+            )
+            _assert(
+                item["payload"]["source_path"] == "package.json",
+                "package.json evidence source path is incorrect",
+            )
+
+        print("PASS: package.json evidence metadata checks")
 
     print("PASS: JavaScript source evidence checks")
     print("PASS: synthetic evidence metadata checks")
