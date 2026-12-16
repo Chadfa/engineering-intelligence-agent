@@ -273,6 +273,62 @@ if __name__ == "__main__":
         "extraction_method": "package_json",
     }
 
+    next_evidence = {
+        "id": "E012",
+        "category": "technology",
+        "claim": "Source file 'frontend/app/page.tsx' explicitly imports technology 'Next.js'.",
+        "source": "frontend/app/page.tsx",
+        "evidence_type": "technology",
+        "subject": "Next.js",
+        "payload": {
+            "technology": "Next.js",
+            "source_path": "frontend/app/page.tsx",
+            "relation": "imports",
+        },
+        "location": {"path": "frontend/app/page.tsx"},
+        "commit_sha": "blobsha9",
+        "strength_class": "observed",
+        "extraction_method": "javascript_imports",
+    }
+
+    express_dependency_evidence = {
+        "id": "E013",
+        "category": "technology",
+        "claim": "Dependency file 'package.json' declares technology 'Express'.",
+        "source": "package.json",
+        "evidence_type": "technology",
+        "subject": "Express",
+        "payload": {
+            "technology": "Express",
+            "package_name": "express",
+            "version_specifier": "^5.0.0",
+            "source_path": "package.json",
+            "relation": "declares_dependency",
+        },
+        "location": {"path": "package.json"},
+        "commit_sha": "blobsha10",
+        "strength_class": "observed",
+        "extraction_method": "package_json",
+    }
+
+    typescript_evidence = {
+        "id": "E014",
+        "category": "technology",
+        "claim": "Source file 'frontend/src/index.ts' explicitly imports technology 'TypeScript'.",
+        "source": "frontend/src/index.ts",
+        "evidence_type": "technology",
+        "subject": "TypeScript",
+        "payload": {
+            "technology": "TypeScript",
+            "source_path": "frontend/src/index.ts",
+            "relation": "imports",
+        },
+        "location": {"path": "frontend/src/index.ts"},
+        "commit_sha": "blobsha11",
+        "strength_class": "observed",
+        "extraction_method": "javascript_imports",
+    }
+
     step8b_evidence = evidence + [
         settings_evidence,
         backend_evidence,
@@ -283,6 +339,9 @@ if __name__ == "__main__":
         fastapi_pyproject_evidence,
         react_evidence,
         react_dependency_evidence,
+        next_evidence,
+        express_dependency_evidence,
+        typescript_evidence,
     ]
 
     step8b_cases = [
@@ -595,6 +654,33 @@ if __name__ == "__main__":
             }],
             "expected_validation": "insufficient_evidence",
             "expected_reason": "usage_not_established",
+        },
+        {
+            "name": "Next.js import evidence",
+            "claims": [{
+                "claim": "The repository imports Next.js.",
+                "evidence_ids": ["E012"],
+            }],
+            "expected_validation": "supported",
+            "expected_reason": None,
+        },
+        {
+            "name": "Express package.json dependency declaration",
+            "claims": [{
+                "claim": "The repository declares Express as a dependency.",
+                "evidence_ids": ["E013"],
+            }],
+            "expected_validation": "supported",
+            "expected_reason": None,
+        },
+        {
+            "name": "TypeScript import evidence",
+            "claims": [{
+                "claim": "The repository imports TypeScript.",
+                "evidence_ids": ["E014"],
+            }],
+            "expected_validation": "supported",
+            "expected_reason": None,
         },
 
     ]
