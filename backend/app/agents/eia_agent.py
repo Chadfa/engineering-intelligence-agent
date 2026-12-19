@@ -217,13 +217,17 @@ Do not use Markdown.
         analysis = json.loads(raw_output)
 
     except json.JSONDecodeError:
-        return {
-            "summary": "The analysis model returned invalid JSON.",
-            "claims": [],
-            "engineering_inferences": [],
-            "risks": [],
-            "recommendations": [],
-        }
+        return json.dumps(
+            {
+                "summary": "The analysis model returned invalid JSON.",
+                "claims": [],
+                "engineering_inferences": [],
+                "risks": [],
+                "recommendations": [],
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
 
     validated_claims = validate_claims(
         analysis.get("claims", []),
