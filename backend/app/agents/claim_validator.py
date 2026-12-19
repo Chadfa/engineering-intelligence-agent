@@ -23,13 +23,9 @@ _ASSESSMENT_RE = re.compile(
 )
 
 _EXISTENCE_RE = re.compile(
-    r"contains (?:a |an )?[\w./-]+(?:\s+and\s+[\w./-]+)*\s+files?\b|"
-    r"has (?:a |an )?[\w./-]+(?:\s+and\s+[\w./-]+)*\s+files?\b|"
-    r"includes (?:a |an )?[\w./-]+(?:\s+and\s+[\w./-]+)*\s+files?\b|"
-    r"contains (?:a |an )?directory\b|"
-    r"has (?:a |an )?directory\b|"
-    r"file exists|directory exists|"
-    r"contains file|contains directory",
+    r"\b(?:contains|has|includes)\b.*\b"
+    r"(?:files?|directories|folders)\b|"
+    r"\b(?:file|directory|folder)\s+exists\b",
     re.IGNORECASE,
 )
 
@@ -216,8 +212,8 @@ def _technology_claim_is_dependency(claim: str) -> bool:
 
     return bool(
         re.search(
-            r"\b(declares?|listed as|lists)\b.*\bdependency\b|"
-            r"\bdependency\b.*\b(declares?|listed|lists)\b",
+            r"\b(declares?|listed as|lists)\b.*\bdependenc(?:y|ies)\b|"
+            r"\bdependenc(?:y|ies)\b.*\b(declares?|listed|lists)\b",
             claim_text,
         )
     )
@@ -452,11 +448,10 @@ def _claim_supported_by_evidence(
 def _existence_names(claim: str) -> list[str]:
     """Extract file or directory names from simple existence claims."""
 
-    claim_text = _normalise(claim)
+    claim_text = claim or ""
 
     match = re.search(
-        r"(?:contains|has|includes)\s+"
-        r"(.+?)\s+(?:file|files|directory|directories)\b",
+        r"\b(?:contains|has|includes)\s+(.+)",
         claim_text,
     )
 
@@ -465,18 +460,15 @@ def _existence_names(claim: str) -> list[str]:
 
     names_text = match.group(1)
 
-    names = re.split(r"\s+and\s+", names_text)
+    names = re.findall(
+        r"(?:^|,\s*|\band\s+)(?:a\s+|an\s+)?"
+        r"([.\w/-]+)\s+"
+        r"(?:file|directory|folder)\b",
+        names_text,
+        re.IGNORECASE,
+    )
 
-    names = [
-        re.sub(r"^(?:a|an)\s+", "", name).strip()
-        for name in names
-    ]
-
-    return [
-        name.strip(" .,'\"")
-        for name in names
-        if name.strip(" .,'\"")
-    ]
+    return [name.strip() for name in names if name.strip()]
 
 
 def _subjects_compatible(
